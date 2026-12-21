@@ -1,0 +1,13 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="20%" r="90%"><stop offset="0" stop-color="#7c3aed"/><stop offset=".6" stop-color="#1e1b4b"/><stop offset="1" stop-color="#07051a"/></radialGradient>
+    <linearGradient id="t" x1="0" x2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#f0abfc"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(1) translate(-256 -256)">
+    <circle cx="431.0" cy="256.0" r="20" fill="#facc15"/><circle cx="407.6" cy="343.5" r="20" fill="#f472b6"/><circle cx="343.5" cy="407.6" r="20" fill="#60a5fa"/><circle cx="256.0" cy="431.0" r="20" fill="#34d399"/><circle cx="168.5" cy="407.6" r="20" fill="#facc15"/><circle cx="104.4" cy="343.5" r="20" fill="#f472b6"/><circle cx="81.0" cy="256.0" r="20" fill="#60a5fa"/><circle cx="104.4" cy="168.5" r="20" fill="#34d399"/><circle cx="168.5" cy="104.4" r="20" fill="#facc15"/><circle cx="256.0" cy="81.0" r="20" fill="#f472b6"/><circle cx="343.5" cy="104.4" r="20" fill="#60a5fa"/><circle cx="407.6" cy="168.5" r="20" fill="#34d399"/>
+    <text x="256" y="300" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="170" fill="url(#t)">NG</text>
+    <text x="256" y="370" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="46" letter-spacing="6" fill="#facc15">GAMES</text>
+  </g>
+</svg>

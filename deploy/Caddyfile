@@ -1,0 +1,9 @@
+concurso.example.com {
+	# Subidas de vídeos grandes y conexiones SSE de larga duración
+	request_body {
+		max_size 1100MB
+	}
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
+}
