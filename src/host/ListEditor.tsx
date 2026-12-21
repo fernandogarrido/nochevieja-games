@@ -1,8 +1,8 @@
 'use client';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ContentKind } from '@/lib/types';
-import { download } from '@/lib/api';
 import { uid } from '@/lib/text';
+import { saveJson } from '@/lib/files';
 import { Empty, Modal } from '@/components/ui';
 import { toast } from '@/components/Toaster';
 import { useSaveContent } from './useSaveContent';
@@ -64,7 +64,7 @@ export function ListEditor<T extends { id: string }>({
         <div className="ml-auto flex gap-2 flex-wrap">
           {toolbar}
           <button className="btn btn-sm btn-primary" onClick={() => setDraft({ ...(blank() as T), id: uid() })}>＋ Añadir</button>
-          <button className="btn btn-sm" onClick={() => download(`${kind}.json`, items)}>⬇ Exportar</button>
+          <button className="btn btn-sm" onClick={() => saveJson(`${kind}.json`, items)}>⬇ Exportar</button>
           <button className="btn btn-sm" onClick={() => fileRef.current?.click()}>⬆ Importar</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
         </div>

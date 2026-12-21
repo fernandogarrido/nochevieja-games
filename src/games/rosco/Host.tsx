@@ -51,7 +51,7 @@ export default function RoscoHost({ state: s, live }: GameHostProps<RoscoState>)
               <span className="w-32 truncate font-semibold">{t.name}</span>
               <select className="input" value={s.assign[t.id] ?? ''} onChange={(e) => gameAct({ type: 'configure', assign: { [t.id]: e.target.value } })}>
                 <option value="">— Rosco —</option>
-                {roscos.map((r) => <option key={r.id} value={r.id}>{r.sealed ? '🔒 ' : ''}{r.name} ({r.questions.length} letras)</option>)}
+                {roscos.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.questions.length} letras)</option>)}
               </select>
             </label>
           ))}
@@ -121,7 +121,7 @@ export default function RoscoHost({ state: s, live }: GameHostProps<RoscoState>)
             </div>
           </div>
           <div className="grid gap-2">
-            <div className="text-sm text-white/60">{q.mode === 'empieza' ? 'Empieza por' : 'Contiene la'} <b className="text-white text-2xl font-display">{q.letter}</b> {q.fromContribution && <span className="chip bg-fuchsia-500/40">🤫 secreta</span>}</div>
+            <div className="text-sm text-white/60">{q.mode === 'empieza' ? 'Empieza por' : 'Contiene la'} <b className="text-white text-2xl font-display">{q.letter}</b></div>
             <p className="text-xl font-semibold">{q.definition}</p>
             <Answer>{q.answer}</Answer>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void gameAct({ type: 'check', given }); }}>

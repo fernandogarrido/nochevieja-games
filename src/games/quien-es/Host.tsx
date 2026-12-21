@@ -1,6 +1,8 @@
 'use client';
+import { MediaImg } from '@/components/MediaImg';
+import { mediaRef } from '@/lib/media-ref';
 import { useHost, type GameHostProps } from '@/host/context';
-import { Answer, PoolButton, Section, TeamPickers } from '../host-common';
+import { Answer, Section, TeamPickers } from '../host-common';
 import type { QEMode, QEState } from './logic';
 
 const MODES: [QEMode, string][] = [['quien', '¿Quién es?'], ['edad', '¿Qué edad tenía?'], ['ano', '¿De qué año?'], ['parte', 'Trozo de imagen'], ['anecdota', 'Relacionar con anécdota']];
@@ -16,7 +18,6 @@ export default function QuienEsHost({ state: s, live }: GameHostProps<QEState>) 
         right={
           <>
             <button className="btn btn-sm" disabled={!photos.length} onClick={() => gameAct({ type: 'random' })}>🎲 Foto de la biblioteca</button>
-            <PoolButton count={live.contributionPools['quien-es']} label="Foto secreta" onClick={() => gameAct({ type: 'draw' })} />
           </>
         }
       >
@@ -33,7 +34,7 @@ export default function QuienEsHost({ state: s, live }: GameHostProps<QEState>) 
                 void gameAct({ type: 'focus', x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
               }}
             >
-              <img src={p.src} alt="" className="w-full h-full object-contain" />
+              <MediaImg src={p.src} alt="" className="w-full h-full object-contain" />
               <span className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-amber-300" style={{ left: `${s.focus.x}%`, top: `${s.focus.y}%` }} />
             </div>
             <div className="grid gap-2 content-start">
@@ -58,8 +59,8 @@ export default function QuienEsHost({ state: s, live }: GameHostProps<QEState>) 
         {photos.length > 0 && (
           <div className="flex gap-1 overflow-x-auto mt-3 pb-1">
             {photos.map((ph) => (
-              <button key={ph.id} onClick={() => gameAct({ type: 'show', photoId: ph.id })} className={`shrink-0 rounded-lg overflow-hidden border-2 ${s.used.includes(ph.id) ? 'opacity-40 border-transparent' : 'border-white/20'}`} title={ph.who}>
-                <img src={`/api/media/${ev.id}/${ph.mediaId}`} alt="" className="w-16 h-16 object-cover" />
+              <button key={ph.id} onClick={() => gameAct({ type: 'show', photoId: ph.id })} className={`shrink-0 rounded-lg overflow-hidden border-2 ${s.used.includes(ph.id) ? 'opacity-40 border-transparent' : 'border-white/20'}`} aria-label="Mostrar esta foto">
+                <MediaImg src={mediaRef(ph.mediaId)} alt="" className="w-16 h-16 object-cover" />
               </button>
             ))}
           </div>

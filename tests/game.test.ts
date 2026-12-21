@@ -1,10 +1,11 @@
+import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EventDoc } from '@/lib/types';
-import { createEventDoc } from '@/server/factory';
-import { createEvent, getContributions } from '@/server/store';
-import { applyLiveAction, applyPublicAction, hostLive, publicLive, totals } from '@/server/live';
-import { addContribution, drawContribution, generateRoscos, summarize } from '@/server/contributions';
-import { hostEventView } from '@/server/views';
+import { createEventDoc } from '@/engine/factory';
+import { applyLiveAction, publicLive, totals } from '@/engine/live';
+import { patchEvent, replaceContent } from '@/engine/content';
+import { buildBackup, importBackup } from '@/engine/backup';
+import { getEventDoc, getMediaBlob, listEventDocs, putEventDoc, putMediaBlob } from '@/engine/db';
 import type { RoscoState } from '@/games/rosco/logic';
 
 let ev: EventDoc;
@@ -12,9 +13,8 @@ const idx = (game: string) => ev.program.findIndex((p) => p.game === game);
 const total = (teamId: string) => totals(ev).find((t) => t.teamId === teamId)!.total;
 const game = (action: Record<string, unknown>) => applyLiveAction(ev, { type: 'game', action: action as { type: string } });
 
-beforeEach(async () => {
-  ev = createEventDoc({ name: 'Test', hostPin: '1234' });
-  await createEvent(ev);
+beforeEach(() => {
+  ev = createEventDoc({ name: 'Test' });
 });
 
 describe('rosco en directo', () => {
@@ -78,78 +78,102 @@ describe('cartas y marcador', () => {
   });
 });
 
-describe('privacidad de las aportaciones', () => {
-  it('el presentador solo ve recuentos y la TV no ve el autor hasta revelar', () => {
-    const r = addContribution(ev, { type: 'frase', data: { text: 'Esta noche no salgo', author: 'Jugador 1' } });
-    expect(r.ok).toBe(true);
-    const sum = summarize(ev.id);
-    expect(sum.byType.frase.available).toBe(1);
-    expect(JSON.stringify(sum)).not.toContain('Esta noche');
-    expect(JSON.stringify(hostLive(ev))).not.toContain('Esta noche');
-
+describe('frases, juicio y configuración', () => {
+  it('¿Quién dijo eso?: el autor no llega al escenario hasta revelar', () => {
+    ev.content.phrases = [{ id: 'f1', text: 'Esta noche no salgo', author: 'Jugador 1', context: '' }];
     applyLiveAction(ev, { type: 'start-game', index: idx('quien-dijo') });
-    game({ type: 'draw', source: 'secreta' });
+    game({ type: 'draw', source: 'manual' });
     const pub = JSON.stringify(publicLive(ev));
     expect(pub).toContain('Esta noche no salgo');
-    expect(pub).not.toContain('"author":"Jugador 1"');
+    expect(pub).toContain('"author":null');
     game({ type: 'pick', teamId: ev.teams[0].id, name: 'Jugador 1' });
     game({ type: 'reveal' });
     expect(JSON.stringify(publicLive(ev))).toContain('"author":"Jugador 1"');
     expect(total(ev.teams[0].id)).toBe(ev.program[idx('quien-dijo')].points);
-    expect(summarize(ev.id).used).toBe(1);
   });
 
-  it('rechaza preguntas de rosco que no encajan con su letra', () => {
-    const r = addContribution(ev, { type: 'rosco', data: { letter: 'B', mode: 'empieza', definition: 'Capital de Grecia', answer: 'Atenas' } });
-    expect(r.ok).toBe(false);
-  });
-
-  it('el contenido marcado como ofensivo no entra en juego sin aprobación', () => {
-    const r = addContribution(ev, { type: 'acusacion', data: { text: '¿Quién es más subnormal?' } });
-    expect(r.ok && r.flagged).toBe(true);
-    expect(drawContribution(ev, ['acusacion'], 'test')).toBeNull();
-    getContributions(ev.id)[0].status = 'approved';
-    expect(drawContribution(ev, ['acusacion'], 'test')).not.toBeNull();
-  });
-
-  it('en modo moderador nada se juega hasta que se aprueba', () => {
-    ev.settings.moderation = 'moderador';
-    addContribution(ev, { type: 'frase', data: { text: 'Mañana empiezo el gimnasio', author: 'Jugador 2' } });
-    expect(summarize(ev.id).available).toBe(0);
-    expect(summarize(ev.id).pendingReview).toBe(1);
-    expect(drawContribution(ev, ['frase'], 'test')).toBeNull();
-    getContributions(ev.id)[0].status = 'approved';
-    expect(summarize(ev.id).available).toBe(1);
-    expect(drawContribution(ev, ['frase'], 'test')?.data.text).toBe('Mañana empiezo el gimnasio');
-  });
-
-  it('los roscos generados con aportaciones quedan sellados para el presentador', () => {
-    addContribution(ev, { type: 'rosco', data: { letter: 'A', mode: 'empieza', definition: 'Pueblo de la casa rural del verano pasado', answer: 'Albarracín' } });
-    const g = generateRoscos(ev, 1, true, 'Secreto');
-    ev.content.roscos.push(...g.roscos);
-    expect(g.fromContrib).toBe(1);
-    const view = JSON.stringify(hostEventView(ev));
-    expect(view).not.toContain('Albarracín');
-    expect(view).not.toContain('casa rural');
-    expect(g.roscos[0].sealed).toBe(true);
-    expect(g.roscos[0].questions).toHaveLength(27);
-  });
-
-  it('votación del juicio desde móviles', () => {
+  it('juicio: votación a mano alzada contada por quien presenta', () => {
     applyLiveAction(ev, { type: 'start-game', index: idx('juicio') });
     game({ type: 'draw', source: 'banco' });
-    expect(applyPublicAction(ev, { type: 'vote', voterId: 'p1', name: 'Jugador 2' }).ok).toBe(false); // cerrada
-    game({ type: 'vote-open' });
-    expect(applyPublicAction(ev, { type: 'vote', voterId: 'p1', name: 'Jugador 2' }).ok).toBe(true);
-    expect(applyPublicAction(ev, { type: 'vote', voterId: 'p2', name: 'Jugador 2' }).ok).toBe(true);
-    expect(applyPublicAction(ev, { type: 'vote', voterId: 'p3', name: 'Nadie' }).ok).toBe(false);
-    const pubBefore = publicLive(ev).game!.view as { tally: Record<string, number> };
-    expect(pubBefore.tally).toEqual({});
+    game({ type: 'hand', name: 'Jugador 2', delta: 1 });
+    game({ type: 'hand', name: 'Jugador 2', delta: 1 });
+    game({ type: 'hand', name: 'Jugador 3', delta: 1 });
+    game({ type: 'hand', name: 'Jugador 3', delta: -1 });
+    expect(() => game({ type: 'hand', name: 'Nadie', delta: 1 })).toThrow();
+    const before = publicLive(ev).game!.view as { tally: Record<string, number>; voteCount: number };
+    expect(before.tally).toEqual({});
+    expect(before.voteCount).toBe(2);
     game({ type: 'pick', teamId: ev.teams[1].id, name: 'Jugador 2' });
     game({ type: 'reveal' });
-    const v = publicLive(ev).game!.view as { verdict: string[] };
+    const v = publicLive(ev).game!.view as { verdict: string[]; tally: Record<string, number> };
     expect(v.verdict).toEqual(['Jugador 2']);
+    expect(v.tally).toEqual({ 'Jugador 2': 2 });
     expect(total(ev.teams[1].id)).toBe(ev.program[idx('juicio')].points);
+  });
+
+  it('valida equipos y contenido al guardar', () => {
+    expect(() => patchEvent(ev, { teams: [ev.teams[0]] })).toThrow();
+    patchEvent(ev, { teams: [...ev.teams, { name: 'Nuevo', color: 'rojo', players: [{ name: ' Ana ' }, { name: '' }] }] });
+    const t = ev.teams[3];
+    expect(t.color).toBe('#3b82f6');
+    expect(t.players.map((p) => p.name)).toEqual(['Ana']);
+    expect(ev.cards[t.id]).toEqual([]);
+    const r = replaceContent(ev, 'phrases', [{ text: 'Hola', author: 'Bea' }, { text: '' }]);
+    expect(r).toEqual({ ok: true, count: 1 });
+  });
+
+  it('cambiar el programa quita la prueba en juego si se borra', () => {
+    applyLiveAction(ev, { type: 'start-game', index: idx('mimica') });
+    patchEvent(ev, { program: ev.program.filter((p) => p.game !== 'mimica') });
+    expect(ev.live.game).toBeNull();
+    expect(ev.live.screen).toBe('lobby');
+  });
+});
+
+describe('guardado en el móvil y copias', () => {
+  it('guarda y recupera el evento completo, con el estado del juego', async () => {
+    applyLiveAction(ev, { type: 'start-game', index: idx('rosco') });
+    applyLiveAction(ev, { type: 'score', teamId: ev.teams[0].id, points: 3 });
+    await putEventDoc(ev);
+    const back = await getEventDoc(ev.id);
+    expect(back?.live.game?.key).toBe('rosco');
+    expect(back && totals(back)[0].total).toBe(3);
+    expect((await listEventDocs()).some((e) => e.id === ev.id)).toBe(true);
+  });
+
+  it('la copia de seguridad incluye fotos y se importa como evento nuevo', async () => {
+    const img = new Blob([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], { type: 'image/png' });
+    await putMediaBlob('foto1', img);
+    ev.media.foto1 = { id: 'foto1', kind: 'image', mime: 'image/png', size: img.size, name: 'peque.png', createdAt: 1 };
+    ev.media.video1 = { id: 'video1', kind: 'video', mime: 'video/mp4', size: 10, name: 'v.mp4', createdAt: 1 };
+    await putMediaBlob('video1', new Blob(['xxxxxxxxxx'], { type: 'video/mp4' }));
+    replaceContent(ev, 'photos', [{ mediaId: 'foto1', who: 'Jugador 4', kind: 'peque' }]);
+    replaceContent(ev, 'videos', [{ mediaId: 'video1', title: 'Caída', seconds: 20 }, { url: 'https://youtu.be/abc', title: 'Link', seconds: 30 }]);
+    ev.teams[0].avatar = 'media:foto1';
+    await putEventDoc(ev);
+
+    const { blob, skippedVideos } = await buildBackup(ev, { videos: false });
+    expect(skippedVideos).toBe(1);
+    const copy = await importBackup(await blob.text());
+    expect(copy.id).not.toBe(ev.id);
+    expect(copy.content.photos).toHaveLength(1);
+    expect(copy.content.photos[0].who).toBe('Jugador 4');
+    const newId = copy.content.photos[0].mediaId;
+    expect(newId).not.toBe('foto1');
+    const restored = await getMediaBlob(newId);
+    expect(new Uint8Array(await restored!.arrayBuffer())).toEqual(new Uint8Array([137, 80, 78, 71, 1, 2, 3]));
+    expect(copy.teams[0].avatar).toBe(`media:${newId}`);
+    // el vídeo del móvil no viajó; el enlace sí
+    expect(copy.content.videos.map((v) => v.title)).toEqual(['Link']);
+    expect(copy.scores).toEqual([]);
+
+    const full = await importBackup(await (await buildBackup(ev, { videos: true })).blob.text());
+    expect(full.content.videos).toHaveLength(2);
+  });
+
+  it('rechaza archivos que no son copias', async () => {
+    await expect(importBackup('{"hola":1}')).rejects.toThrow();
+    await expect(importBackup('no json')).rejects.toThrow();
   });
 });
 

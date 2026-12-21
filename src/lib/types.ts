@@ -1,4 +1,4 @@
-// Tipos compartidos entre servidor y cliente.
+// Tipos compartidos. Todo funciona en el navegador del móvil (sin servidor).
 
 export type GameKey =
   | 'rosco'
@@ -19,7 +19,7 @@ export interface Team {
   id: string;
   name: string;
   color: string;
-  /** Emoji o URL de imagen (/api/media/...) */
+  /** Emoji, o "media:<id>" para una imagen guardada en el móvil */
   avatar: string;
   players: Player[];
 }
@@ -38,12 +38,8 @@ export interface ProgramItem {
 
 export interface EventSettings {
   style: string;
-  /** URL pública (https) para los QR. Si está vacía se usa la IP local. */
-  publicUrl: string;
+  /** Efectos de sonido activados */
   soundOnTv: boolean;
-  contributionsOpen: boolean;
-  /** 'moderador': un moderador independiente revisa; 'auto': filtro automático */
-  moderation: 'moderador' | 'auto';
 }
 
 // ---------- Contenido editable ----------
@@ -56,8 +52,6 @@ export interface RoscoQuestion {
   definition: string;
   answer: string;
   category?: string;
-  /** true si procede de una aportación anónima (contenido sellado) */
-  fromContribution?: boolean;
 }
 
 export interface Rosco {
@@ -65,18 +59,8 @@ export interface Rosco {
   name: string;
   theme: string;
   difficulty: 1 | 2 | 3;
-  /** Sellado = generado con aportaciones secretas: el presentador no puede ver su contenido antes de jugar */
-  sealed: boolean;
   questions: RoscoQuestion[];
   createdAt: number;
-}
-
-/** Vista de un rosco sellado para el editor (sin definiciones ni respuestas) */
-export interface SealedQuestionView {
-  letter: string;
-  mode: RoscoMode;
-  sealed: true;
-  fromContribution?: boolean;
 }
 
 export interface Phrase {
@@ -203,17 +187,6 @@ export interface Contribution {
   deleteTokenHash: string;
 }
 
-/** Resumen visible para el presentador: nunca incluye textos */
-export interface ContributionSummary {
-  total: number;
-  available: number;
-  used: number;
-  rejected: number;
-  flaggedPending: number;
-  /** Sin revisar por el moderador (en modo moderador no se juegan hasta aprobarlas). */
-  pendingReview: number;
-  byType: Record<ContributionType, { total: number; available: number }>;
-}
 
 // ---------- Media ----------
 
@@ -222,11 +195,7 @@ export interface MediaMeta {
   kind: 'image' | 'video';
   mime: string;
   size: number;
-  file: string;
   name: string;
-  /** media de una aportación secreta: solo accesible al moderador o tras revelarse en juego */
-  sealed: boolean;
-  revealed: boolean;
   createdAt: number;
 }
 
@@ -305,23 +274,11 @@ export interface LiveState {
   rev: number;
 }
 
-export interface EventAuth {
-  hostSalt: string;
-  hostHash: string;
-  modSalt: string | null;
-  modHash: string | null;
-  modInviteHash: string | null;
-  /** se incrementa para invalidar sesiones */
-  version: number;
-}
-
 export interface EventDoc {
   id: string;
-  code: string;
   name: string;
   createdAt: number;
   updatedAt: number;
-  auth: EventAuth;
   settings: EventSettings;
   teams: Team[];
   program: ProgramItem[];
@@ -332,24 +289,18 @@ export interface EventDoc {
   media: Record<string, MediaMeta>;
 }
 
-/** Datos del evento que ve el presentador (sin hashes y con roscos sellados enmascarados) */
-export type HostEventView = Omit<EventDoc, 'auth' | 'content' | 'live'> & {
-  content: Omit<Content, 'roscos'> & {
-    roscos: (Omit<Rosco, 'questions'> & { questions: (RoscoQuestion | SealedQuestionView)[] })[];
-  };
-  hasModerator: boolean;
-};
+/** Datos del evento para las pantallas de configuración */
+export type HostEventView = Omit<EventDoc, 'live'>;
 
 export interface TeamScore {
   teamId: string;
   total: number;
 }
 
-/** Proyección pública que recibe la TV (y los móviles): sin respuestas */
+/** Proyección pública que se dibuja en el escenario (lo que ve la tele): sin respuestas */
 export interface PublicLive {
   eventId: string;
   name: string;
-  code: string;
   teams: Team[];
   totals: TeamScore[];
   recentScores: ScoreEntry[];
@@ -372,5 +323,4 @@ export interface HostLive extends PublicLive {
   gameState: unknown;
   scores: ScoreEntry[];
   cardsFull: Record<string, CardInstance[]>;
-  contributionPools: Record<string, number>;
 }

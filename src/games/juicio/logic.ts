@@ -5,7 +5,8 @@ export interface JuicioState {
   accusation: { text: string; source: 'manual' | 'secreta'; suggested: string } | null;
   answer: string;
   picks: Record<string, string>;
-  voting: { open: boolean; votes: Record<string, string> };
+  /** Votación a mano alzada: votos contados por quien presenta */
+  voting: { open: boolean; hands: Record<string, number> };
   revealed: boolean;
   verdict: string[];
   tally: Record<string, number>;
@@ -15,16 +16,15 @@ export interface JuicioState {
   options: string[];
 }
 
-function computeTally(votes: Record<string, string>) {
-  const tally: Record<string, number> = {};
-  for (const n of Object.values(votes)) tally[n] = (tally[n] ?? 0) + 1;
-  return tally;
+function computeTally(hands: Record<string, number>) {
+  return Object.fromEntries(Object.entries(hands).filter(([, v]) => v > 0));
 }
+const handCount = (s: JuicioState) => Object.values(s.voting.hands).reduce((a, b) => a + b, 0);
 
 export const juicioLogic: GameLogic<JuicioState> = {
   init(ctx) {
     return {
-      accusation: null, answer: '', picks: {}, voting: { open: false, votes: {} }, revealed: false, verdict: [], tally: {},
+      accusation: null, answer: '', picks: {}, voting: { open: false, hands: {} }, revealed: false, verdict: [], tally: {},
       winners: [], used: [], round: 0, options: allPlayerNames(ctx.event),
     };
   },
@@ -49,7 +49,7 @@ export const juicioLogic: GameLogic<JuicioState> = {
         s.options = allPlayerNames(ctx.event);
         s.answer = '';
         s.picks = {};
-        s.voting = { open: false, votes: {} };
+        s.voting = { open: false, hands: {} };
         s.revealed = false;
         s.verdict = [];
         s.tally = {};
@@ -70,6 +70,15 @@ export const juicioLogic: GameLogic<JuicioState> = {
         if (!s.accusation || s.revealed) throw new GameError('No hay acusación');
         s.voting.open = true;
         return;
+      case 'hand': {
+        if (!s.accusation || s.revealed) throw new GameError('No hay votación');
+        const name = str(a.name, 80);
+        if (!s.options.includes(name)) throw new GameError('Nombre no válido');
+        const delta = Number(a.delta) < 0 ? -1 : 1;
+        s.voting.open = true;
+        s.voting.hands[name] = Math.max(0, (s.voting.hands[name] ?? 0) + delta);
+        return;
+      }
       case 'vote-close':
         s.voting.open = false;
         return;
@@ -81,7 +90,7 @@ export const juicioLogic: GameLogic<JuicioState> = {
         s.voting.open = false;
         s.revealed = true;
         ctx.timerPause();
-        s.tally = computeTally(s.voting.votes);
+        s.tally = computeTally(s.voting.hands);
         if (s.answer) s.verdict = [s.answer];
         else if (Object.keys(s.tally).length) {
           const max = Math.max(...Object.values(s.tally));
@@ -98,22 +107,13 @@ export const juicioLogic: GameLogic<JuicioState> = {
         throw new GameError(`Acción desconocida: ${a.type}`);
     }
   },
-  publicAction(s, a) {
-    if (a.type !== 'vote') return { ok: false, error: 'Acción no permitida' };
-    if (!s.voting.open || !s.accusation) return { ok: false, error: 'La votación está cerrada' };
-    const voter = str(a.voterId, 40);
-    const name = str(a.name, 80);
-    if (!voter || !s.options.includes(name)) return { ok: false, error: 'Voto no válido' };
-    s.voting.votes[voter] = name;
-    return { ok: true };
-  },
   publicView(s) {
     return {
       round: s.round,
       accusation: s.accusation ? { text: s.accusation.text, source: s.accusation.source } : null,
       picks: s.picks,
       votingOpen: s.voting.open,
-      voteCount: Object.keys(s.voting.votes).length,
+      voteCount: handCount(s),
       options: s.options,
       revealed: s.revealed,
       verdict: s.revealed ? s.verdict : [],

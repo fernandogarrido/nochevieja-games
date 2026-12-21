@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { useTicker } from '@/lib/useLive';
+import { useMediaSrc } from '@/engine/media';
 import { TeamAvatar } from '@/components/ui';
 import { teamById, type TvProps } from '../tv-common';
 import type { ClipRef, Participant } from './logic';
@@ -33,6 +34,7 @@ function postToIframe(frame: HTMLIFrameElement | null, kind: string, cmd: 'play'
 export function ClipPlayer({ clip, playback, limitSec, now, muted = false }: { clip: ClipRef; playback: NTRView['playback']; limitSec: number; now: () => number; muted?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const fileSrc = useMediaSrc(clip.kind === 'file' || clip.kind === 'url' ? clip.src : null);
   useTicker(250, playback.status === 'countdown' || playback.status === 'playing');
   const eff = effectivePlayback(playback, now());
   const overLimit = eff.status === 'playing' && eff.elapsedMs / 1000 >= limitSec;
@@ -61,13 +63,13 @@ export function ClipPlayer({ clip, playback, limitSec, now, muted = false }: { c
       } else postToIframe(frameRef.current, clip.kind, 'pause');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playback.cmd, shouldPlay, clip.src]);
+  }, [playback.cmd, shouldPlay, clip.src, fileSrc]);
 
   const countdown = playback.status === 'countdown' && playback.startAt ? Math.ceil((playback.startAt - now()) / 1000) : null;
   return (
     <div className="relative w-full h-full bg-black rounded-[1em] overflow-hidden">
       {clip.kind === 'file' || clip.kind === 'url' ? (
-        <video ref={videoRef} src={clip.src} className="w-full h-full object-contain" playsInline muted={muted} preload="auto" />
+        <video ref={videoRef} src={fileSrc} className="w-full h-full object-contain" playsInline muted={muted} preload="auto" />
       ) : clip.kind === 'youtube' ? (
         <iframe
           ref={frameRef}

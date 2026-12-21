@@ -1,12 +1,9 @@
 'use client';
-import { Qr } from '@/components/ui';
-import { useBaseUrl } from '@/lib/useLive';
 import { SourceBadge, TeamPicks, TvTitle, type TvProps } from '../tv-common';
 
 type V = { round: number; accusation: { text: string; source: string } | null; picks: Record<string, string>; votingOpen: boolean; voteCount: number; revealed: boolean; verdict: string[]; tally: Record<string, number>; winners: string[] };
 
 export default function JuicioTv({ live, view }: TvProps<V>) {
-  const base = useBaseUrl();
   if (!view.accusation) return <div className="h-full grid place-items-center"><TvTitle sub="Nadie es inocente esta noche">⚖️ Se abre la sesión</TvTitle></div>;
   const tally = Object.entries(view.tally).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const max = Math.max(1, ...tally.map(([, v]) => v));
@@ -16,10 +13,10 @@ export default function JuicioTv({ live, view }: TvProps<V>) {
       <h2 key={view.round} className="animate-pop text-center text-[3.4em] font-bold leading-tight max-w-[90%] mx-auto">{view.accusation.text}</h2>
       {view.votingOpen && (
         <div className="flex items-center justify-center gap-[2em] animate-pop">
-          {base && <Qr url={`${base}/p/${live.code}`} size={150} />}
+          <div className="text-[5em]">✋</div>
           <div>
-            <div className="font-display uppercase text-[2.2em]">📱 ¡Votad desde el móvil!</div>
-            <div className="text-[1.4em] text-white/70">{base.replace(/^https?:\/\//, '')}/p/{live.code}</div>
+            <div className="font-display uppercase text-[2.2em]">¡Votación a mano alzada!</div>
+            <div className="text-[1.4em] text-white/70">Señalad al culpable</div>
             <div className="font-display text-[3em] text-amber-300">{view.voteCount} votos</div>
           </div>
         </div>

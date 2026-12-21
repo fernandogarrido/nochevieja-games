@@ -148,7 +148,7 @@ export const roscoLogic: GameLogic<RoscoState> = {
             roscoId: r.id, roscoName: r.name, idx: 0, remainingMs: s.seconds * 1000, runningSince: null, done: false, rebotesWon: 0,
             questions: qs.map((q) => ({
               letter: q.letter, mode: q.mode, definition: q.definition, answer: q.answer, status: 'pending', revealed: false,
-              fromContribution: !!q.fromContribution,
+              fromContribution: false,
             })),
           };
         }

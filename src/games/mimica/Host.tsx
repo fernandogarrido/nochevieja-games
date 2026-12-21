@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useHost, type GameHostProps } from '@/host/context';
 import { WORD_CATEGORIES } from '@/lib/seeds';
 import { TimerDisplay } from '@/components/ui';
-import { PoolButton, Section } from '../host-common';
+import { Hold, Section } from '../host-common';
 import type { MimicaMode, MimicaState } from './logic';
 import { StrokesCanvas } from './Tv';
 
@@ -102,22 +102,22 @@ export default function MimicaHost({ state: s, live }: GameHostProps<MimicaState
         ) : (
           <div className="grid gap-3">
             {s.card && (
-              <div className="rounded-2xl bg-white text-black p-4 text-center">
-                <div className="text-xs uppercase tracking-widest text-black/60">{s.card.category} {s.card.source === 'secreta' && '· 🤫 secreta'}</div>
-                <div className="font-display uppercase text-4xl">{s.card.word}</div>
-                {(s.mode === 'tabu' || s.mode === 'explicar') && s.card.taboo.length > 0 && (
-                  <div className="flex gap-1 justify-center flex-wrap mt-2">{s.card.taboo.map((w) => <span key={w} className="chip bg-rose-600! text-white">🚫 {w}</span>)}</div>
-                )}
-                <div className="text-xs text-black/50 mt-1">Enseña esta tarjeta solo a quien explica (y a un vigilante rival en Tabú)</div>
-              </div>
+              <Hold label={`Tarjeta · ${s.card.category}`}>
+                <div className="rounded-2xl bg-white text-black p-4 text-center">
+                  <div className="font-display uppercase text-4xl">{s.card.word}</div>
+                  {(s.mode === 'tabu' || s.mode === 'explicar') && s.card.taboo.length > 0 && (
+                    <div className="flex gap-1 justify-center flex-wrap mt-2">{s.card.taboo.map((w) => <span key={w} className="chip bg-rose-600! text-white">🚫 {w}</span>)}</div>
+                  )}
+                </div>
+              </Hold>
             )}
+            <p className="text-xs text-white/50 -mt-2">Pasa el móvil a quien explica: que mantenga pulsado para ver la palabra sin que la vean los demás.</p>
             <div className="grid grid-cols-3 gap-2">
               <button className="btn btn-ok btn-lg" onClick={() => gameAct({ type: 'hit' })}>✅ Acierto</button>
               <button className="btn btn-lg" onClick={() => gameAct({ type: 'skip' })}>⏭ Pasar</button>
               <button className="btn btn-bad btn-lg" onClick={() => gameAct({ type: 'foul' })}>🚫 Falta</button>
             </div>
             <div className="flex gap-2 flex-wrap">
-              <PoolButton count={live.contributionPools.mimica} label="Anécdota secreta" onClick={() => gameAct({ type: 'secret-card' })} />
               <button className="btn btn-sm ml-auto" onClick={() => gameAct({ type: 'end-turn' })}>⏹ Fin del turno</button>
             </div>
             {s.mode === 'dibujar' && (

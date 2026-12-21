@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useHost, type GameHostProps } from '@/host/context';
 import type { GymCategory } from '@/lib/types';
-import { Answer, PoolButton, Section } from '../host-common';
+import { Answer, Hold, Section } from '../host-common';
 import type { GymState } from './logic';
 
 const CATS: [GymCategory, string][] = [['habilidad', '🎯 Habilidad'], ['velocidad', '⚡ Velocidad'], ['memoria', '🧠 Memoria'], ['interpretacion', '🎭 Interpretación'], ['ingenio', '💡 Ingenio'], ['absurdas', '🤪 Absurdas']];
@@ -59,7 +59,6 @@ export default function GymkanaHost({ state: s, live }: GameHostProps<GymState>)
             </div>
           </details>
           <button className="btn btn-primary btn-lg" onClick={() => gameAct({ type: 'build', mode, categories: cats, count, rotation, secretWord: word, testIds: picked })}>🕵️ Abrir expediente</button>
-          {mode === 'personalizada' && <p className="text-xs text-white/50">Después podrás añadir pruebas creadas a partir de las aportaciones secretas (ideas, retos y anécdotas).</p>}
         </div>
       </Section>
     );
@@ -97,7 +96,8 @@ export default function GymkanaHost({ state: s, live }: GameHostProps<GymState>)
         </Section>
       )}
       {s.secretWord && (
-        <Section title={`Palabra secreta: ${s.secretWord}`}>
+        <Section title="Palabra secreta">
+          <Hold label="Palabra secreta" className="mb-2">{s.secretWord}</Hold>
           <div className="flex gap-2 flex-wrap">
             <button className="btn btn-sm" onClick={() => gameAct({ type: 'reveal-letter' })}>Revelar letra ({s.revealed})</button>
             {!s.wordSolvedBy && live.teams.map((t) => (
@@ -113,7 +113,6 @@ export default function GymkanaHost({ state: s, live }: GameHostProps<GymState>)
         title="Cadena de pruebas"
         right={
           <>
-            <PoolButton count={live.contributionPools.gymkana} label="Añadir prueba secreta" onClick={() => gameAct({ type: 'add-secret' })} />
             <button className="btn btn-sm" onClick={() => confirm('¿Montar un expediente nuevo?') && gameAct({ type: 'reset' })}>↺ Nuevo</button>
           </>
         }

@@ -1,6 +1,6 @@
 'use client';
 import { useHost, type GameHostProps } from '@/host/context';
-import { Answer, PoolButton, Section, TeamPickers } from '../host-common';
+import { Answer, Section, TeamPickers } from '../host-common';
 import type { QDState } from './logic';
 
 export default function QuienDijoHost({ state: s, live }: GameHostProps<QDState>) {
@@ -12,7 +12,6 @@ export default function QuienDijoHost({ state: s, live }: GameHostProps<QDState>
         right={
           <>
             <button className="btn btn-sm" disabled={!s.remainingManual} onClick={() => gameAct({ type: 'draw', source: 'manual' })}>📜 Del banco ({s.remainingManual})</button>
-            <PoolButton count={live.contributionPools['quien-dijo']} label="Frase secreta" onClick={() => gameAct({ type: 'draw', source: 'secreta' })} />
           </>
         }
       >

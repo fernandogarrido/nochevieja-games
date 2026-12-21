@@ -1,4 +1,5 @@
 'use client';
+import { MediaImg } from '@/components/MediaImg';
 import { SourceBadge, TeamPicks, TvTitle, type TvProps } from '../tv-common';
 
 type V = {
@@ -15,7 +16,7 @@ export default function QuienEsTv({ live, view }: TvProps<V>) {
   return (
     <div className="h-full grid grid-cols-[1.4fr_1fr] gap-[1.5em]">
       <div className="relative rounded-[1.2em] overflow-hidden bg-black min-h-0">
-        <img
+        <MediaImg
           key={p.src}
           src={p.src}
           alt="Foto del concurso"

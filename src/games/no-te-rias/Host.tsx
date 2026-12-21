@@ -6,7 +6,7 @@ import { formatClock } from '@/lib/timer';
 import { TeamAvatar } from '@/components/ui';
 import { Section } from '../host-common';
 import type { NTRState } from './logic';
-import { ClipPlayer, effectivePlayback } from './Tv';
+import { effectivePlayback } from './Tv';
 
 export default function NoTeRiasHost({ state: s, live }: GameHostProps<NTRState>) {
   const { gameAct, ev, now } = useHost();
@@ -56,8 +56,8 @@ export default function NoTeRiasHost({ state: s, live }: GameHostProps<NTRState>
       <Section title={`Ronda ${s.round} · ${s.water ? 'con agua' : 'sin agua'}`} right={<button className="btn btn-sm" onClick={() => gameAct({ type: 'new-round' })}>Nueva ronda</button>}>
         <div className="grid md:grid-cols-[1fr_260px] gap-3">
           <div className="grid gap-2">
-            <div className="aspect-video">
-              {s.current ? <ClipPlayer clip={s.current} playback={s.playback} limitSec={Math.min(s.clipSeconds, s.current.seconds || s.clipSeconds)} now={now} muted /> : <div className="w-full h-full grid place-items-center rounded-xl bg-white/5 text-white/50">Sin vídeo</div>}
+            <div className="rounded-xl bg-white/5 px-3 py-2 text-sm">
+              {s.current ? <>🎬 <b>{s.current.title}</b> <span className="text-white/50">· se reproduce en el escenario</span></> : <span className="text-white/50">Sin vídeo elegido</span>}
             </div>
             <div className="flex gap-2 flex-wrap items-center">
               <button className="btn" onClick={() => gameAct({ type: 'random-video' })}>🎲 Vídeo al azar</button>

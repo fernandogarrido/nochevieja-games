@@ -1,175 +1,141 @@
 # 🎆 NOCHEVIEJA GAMES
 
-El concurso de Nochevieja de tu grupo de amigos, con formato de programa de televisión: **3 equipos**, juegos hechos con vuestras propias historias, una **pantalla de TV** para todos y un **panel privado** para quien presenta. Los móviles pueden participar con un QR.
+El concurso de Nochevieja de tu grupo de amigos, con formato de programa de televisión: **3 equipos**, 8 juegos hechos con vuestras propias historias, cartas especiales, marcador y podio con confeti.
 
-- **Pantalla de TV** (`/tv/<id>`): lo que ve todo el mundo. Nunca recibe una respuesta antes de que la reveles.
-- **Panel del presentador** (`/host/<id>`): está protegido con PIN y lo controla todo: escaleta, juegos, tiempo, puntos, cartas y rótulos.
-- **Buzón anónimo** (`/c/<código>`): sirve para mandar anécdotas, frases, preguntas, fotos y acusaciones. Nadie ve el contenido, ni siquiera quien presenta, hasta que sale en la tele.
-- **Mando móvil** (`/p/<código>`): sirve para votar en el Juicio y ver el marcador.
-- **Moderación** (`/mod/<id>`): opcional. La hace una persona distinta de quien presenta.
+**Funciona entero en un solo móvil (iPhone o Android).** No hay servidor, no hay ordenador encendido, no hay cuentas ni nada de pago: la app es una web estática que se instala en la pantalla de inicio. Todo (equipos, contenido, fotos y vídeos) se guarda **dentro del navegador del móvil**. Una vez instalada funciona **sin internet**, salvo los vídeos de YouTube o Vimeo.
 
 ---
 
-## 1. Arrancar en casa (sin servicios externos)
+## 1. Cómo se usa
 
-Necesitas **Node.js 20 o posterior** en el ordenador que irá conectado a la tele.
+1. Abre la web en el móvil y **instálala** (ver abajo). Así queda como una app más y funciona sin conexión.
+2. Pulsa **✨ Crear concurso** y prepáralo con calma, días antes si quieres:
+   - **Equipos:** nombres, colores, avatares (emoji o foto) y jugadores. Puedes hacer un **sorteo de equipos**.
+   - **Programa:** el orden de los juegos, los puntos y la duración.
+   - **Contenido:** roscos, frases, acusaciones, pruebas, palabras, preguntas, vídeos y fotos.
+3. En Nochevieja pulsa **▶ Concurso**. La pantalla se divide en dos:
+   - **arriba**, el **escenario** (lo que ve todo el mundo, en formato tele 16:9);
+   - **abajo**, los **mandos**: 🎮 Juego, 🗂️ Escaleta (juegos, pantallas, temporizador, rótulos) y 🏆 Puntos y cartas.
+4. **Gira el móvil en horizontal** y el escenario ocupa toda la pantalla. El botón **🎛️ Mandos** abre los controles en un panel lateral; **✕ Ver escenario** los cierra.
 
-```bash
-npm install
-npm run build
-npm start          # sirve en http://localhost:3000 y en la red local
-```
+Mientras estás en modo concurso la pantalla no se apaga (si el navegador lo permite). El estado se guarda solo a cada paso: si se cierra la app o se reinicia el móvil, al volver estás en el mismo punto.
 
-1. Abre `http://localhost:3000` y pulsa **Crear nuevo evento**. Elige un PIN de presentador.
-2. En el panel, pulsa **📺 Abrir pantalla TV**. Arrastra esa ventana a la tele (HDMI en modo *pantalla extendida*), pulsa sobre ella y después **F11**, o deja que se ponga a pantalla completa sola.
-3. El QR de la portada de la TV lleva al buzón anónimo. **Los móviles tienen que estar en la misma wifi.** La app detecta la IP local del ordenador y la pone en el QR automáticamente.
-   - Si el QR no funciona, en *Ajustes → URL pública* escribe la dirección a mano (por ejemplo, `http://192.168.1.40:3000`).
-   - Si el cortafuegos de Windows o macOS pregunta, permite las conexiones entrantes de Node.
+### Instalar en el móvil
 
-Otras formas de llevar la imagen a la TV:
+- **iPhone (Safari):** botón Compartir → **Añadir a pantalla de inicio**. Tiene que ser Safari, no Chrome.
+- **Android (Chrome):** menú ⋮ → **Instalar aplicación** (o *Añadir a pantalla de inicio*).
 
-- **Chromecast o AirPlay:** abre `/tv/<id>` en el navegador y envía la pestaña.
-- **Smart TV con navegador:** abre la URL `http://IP-del-ordenador:3000/tv/<id>` en la propia tele. No necesita PIN.
+La primera vez necesitas internet para abrir la web; después ya no.
 
-Los datos se guardan en la carpeta `data/`, un JSON por evento más los archivos subidos. Para hacer una copia de seguridad basta con copiar esa carpeta. Desde *Ajustes* también puedes **exportar el evento** a un JSON e importarlo en otro equipo.
+### Verlo en la tele (gratis, sin cables)
 
-### Desarrollo
+| Móvil | Tele | Cómo |
+|---|---|---|
+| iPhone | Apple TV o tele con AirPlay (muchas Samsung, LG, Sony y Philips recientes) | Centro de control → **Duplicar pantalla** |
+| Android | Chromecast o tele con Google TV / Android TV | Ajustes rápidos → **Enviar** / **Duplicar pantalla** (o desde la app Google Home) |
+| Cualquiera | Tele con HDMI | Adaptador USB-C/Lightning → HDMI |
 
-```bash
-npm run dev          # modo desarrollo (http://localhost:3000)
-npm run typecheck    # TypeScript
-npm test             # pruebas unitarias y de lógica (vitest)
-npm run e2e          # prueba completa con 4 navegadores (requiere: npm i -D playwright && npx playwright install chromium)
-```
+Después **gira el móvil en horizontal**: el escenario llena la tele con barras negras mínimas.
+
+> ⚠️ **Al duplicar, la tele ve exactamente lo que se ve en el móvil.** Por eso:
+> - Las **respuestas y palabras secretas** (rosco, mímica, palabra de la gymkana, autor de la frase, etc.) están tapadas y solo se ven **mientras mantienes el dedo pulsado** encima. Mira el móvil sin enseñarlo… y sin que esté duplicando en ese momento si no quieres riesgos: en horizontal, con los mandos abiertos, la tele también los ve.
+> - Lo más cómodo: juega en **horizontal con los mandos cerrados** (la tele solo ve el escenario) y abre los mandos solo para cambiar de juego, sumar puntos o usar cartas.
+> - En **Mímica** el móvil se pasa al jugador para que vea la palabra pulsando, sin que la vea su equipo.
+
+### Copias de seguridad (importante)
+
+Los datos viven en el navegador del móvil. Si borras los datos de Safari/Chrome, desinstalas la app o el sistema libera espacio, **se pierden**. En **Ajustes**:
+
+- **⬇ Copia con fotos**: descarga (o comparte por WhatsApp, Drive, Archivos…) un fichero `.json` con todo el concurso y sus fotos. Opcionalmente también los vídeos subidos (puede pesar mucho).
+- **⬆ Abrir copia** (en la portada): restaura una copia en este u otro móvil. Siempre crea un concurso nuevo; no machaca el que tengas.
+- **⧉ Duplicar evento**: para preparar una versión distinta partiendo de esta.
+- **Uso de almacenamiento** y **🛡️ Evitar que el navegador borre los datos**: pide al navegador que no los libere por su cuenta.
+
+En iPhone, si usas **navegación privada** la app avisa: ahí no se guarda nada.
 
 ---
 
-## 2. Cómo funciona la noche
-
-1. **Antes de la fiesta** (días antes): pasa el enlace del buzón por WhatsApp (*Aportaciones → Compartir*). Cada persona manda sus secretos de forma anónima.
-2. **Prepara el contenido:**
-   - En *Equipos*, pon nombres, colores, avatares y jugadores. Puedes usar el **sorteo aleatorio de equipos**.
-   - En *Programa*, elige el orden de los juegos, los puntos y la duración.
-   - En *Contenido*, edita roscos, frases, pruebas, palabras, preguntas, vídeos y fotos.
-   - En *Contenido → Roscos*, pulsa **Generar desde aportaciones**: crea roscos **sellados**, cuyas preguntas solo se descubren en el momento de jugarlas.
-3. **Durante el concurso**, en la pestaña *En directo*:
-   - Cada juego de la escaleta tiene **Presentar** (pantalla de presentación con las reglas) y **Jugar**.
-   - Los botones de **📦 Sacar del buzón** extraen al azar una aportación secreta del tipo que necesita ese juego. Se ve por primera vez en ese momento, tanto en el panel como en la tele, y queda marcada como usada.
-   - A la derecha tienes el temporizador general, los puntos rápidos, las **cartas especiales**, los **efectos activos**, los rótulos (por ejemplo, «¡Que beba el equipo perdedor!») y los sonidos.
-4. **Final:** *Clasificación* y después *Podio final*, con confeti. Si hay empate, en *Marcador* tienes el botón de **desempate**, que lanza una pregunta de aproximación de El Gran Desafío.
-
-### Juegos incluidos
+## 2. Juegos incluidos
 
 | Juego | Qué hace |
 |---|---|
-| 🔤 **El Rosco de los Amigos** | 27 letras con la Ñ, «empieza por» o «contiene», reloj por equipo, acierto, fallo y pasapalabra (atajos de teclado **A / F / P / Espacio**), modo por turnos y **rebote** a otro equipo. Incluye editor de roscos (crear, duplicar, importar y exportar JSON, temática, dificultad y validación de que cada respuesta cumple su letra) y generación desde las aportaciones. |
-| 💬 **¿Quién dijo eso?** | Una frase en pantalla. Cada equipo elige a una persona y se revela quién la dijo. |
-| ⚖️ **El Juicio de los Amigos** | Acusación o situación comprometida. Los equipos señalan a alguien, los móviles votan y se dicta veredicto. |
-| 😐 **NO TE RÍAS** | Vuestra biblioteca de vídeos: archivos subidos o enlaces de YouTube o Vimeo **embebidos, nunca descargados**. Tiene cuenta atrás, vídeo aleatorio, duración, pausa, registro de quién se ríe, modo los 3 equipos a la vez y variante «con agua en la boca». |
-| 🕵️ **Gymkana: Expediente Secreto** | Un banco de más de 40 pruebas en 6 categorías (con materiales, tiempo, dificultad, puntos y solución) más pruebas personalizadas. Cada prueba superada revela una letra de la palabra secreta. Quien presenta aprueba o rechaza cada una. |
-| 🧒 **¿Quién es ese?** | Fotos antiguas o de la infancia. Modos quién es, edad, año, parte de la foto y anécdota. Se revela al final. |
-| 🎭 **Mímica y Tabú** | Mímica, tabú, dibujar (se dibuja en el panel y se ve en la tele) o explicar. La palabra **solo aparece en el panel**. Permite elegir dificultad y añadir palabras propias. |
-| ⚡ **El Gran Desafío** | Preguntas de 4 opciones, de aproximación y de respuesta rápida, con rondas simultáneas y desempates. |
+| 🔤 **El Rosco de los Amigos** | 27 letras con la Ñ, «empieza por» o «contiene», reloj por equipo, acierto, fallo y pasapalabra, turnos y **rebote** a otro equipo. Editor de roscos (crear, duplicar, importar y exportar JSON, temática, dificultad y comprobación de que cada respuesta cumple su letra). |
+| 💬 **¿Quién dijo eso?** | Una frase en el escenario. Cada equipo elige a una persona y se revela quién la dijo. |
+| ⚖️ **El Juicio de los Amigos** | Una acusación o situación comprometida. Votación **a mano alzada**: quien presenta suma o resta las manos de cada nombre y se dicta veredicto. |
+| 😐 **NO TE RÍAS** | Vídeos del propio móvil o enlaces de YouTube o Vimeo **embebidos, nunca descargados** (estos sí necesitan internet). Cuenta atrás, vídeo aleatorio, registro de quién se ríe, modo los 3 equipos a la vez y variante «con agua en la boca». |
+| 🕵️ **Gymkana: Expediente Secreto** | Más de 40 pruebas en 6 categorías (materiales, tiempo, dificultad, puntos y solución) más pruebas propias. Cada prueba superada revela una letra de la palabra secreta. |
+| 🧒 **¿Quién es ese?** | Fotos antiguas o de la infancia: quién es, edad, año, parte de la foto o anécdota. Se revela al final. |
+| 🎭 **Mímica y Tabú** | Mímica, tabú, dibujar (se dibuja en el móvil y se ve en el escenario) o explicar. Dificultad y palabras propias. |
+| ⚡ **El Gran Desafío** | Preguntas de 4 opciones, de aproximación y de respuesta rápida, con desempates. |
 
-**Cartas especiales:** DOBLE, ROBO, REBOTE, REVANCHA, SABOTAJE, COMODÍN y APUESTA. Se reparten a mano o al azar, quien presenta las activa y la TV las anuncia. **DOBLE** duplica automáticamente los puntos de juego de ese equipo en la prueba actual. **APUESTA** se resuelve como ganada (×2) o perdida (se restan los puntos apostados).
+**Cartas especiales:** DOBLE, ROBO, REBOTE, REVANCHA, SABOTAJE, COMODÍN y APUESTA. Se reparten a mano o al azar, se activan desde *Puntos y cartas* y el escenario las anuncia. **DOBLE** duplica automáticamente los puntos de juego de ese equipo en la prueba actual. **APUESTA** se resuelve como ganada (×2) o perdida (se restan los puntos apostados).
 
----
-
-## 3. Privacidad (aplicada en el servidor, no con CSS)
-
-- Quien presenta **solo recibe recuentos** de las aportaciones (cuántas hay de cada tipo), nunca el texto. La API `/api/events/<id>/contributions` no devuelve contenido.
-- Una aportación solo sale del servidor cuando se **sortea para jugarla**. En ese momento se marca como usada y nunca se repite.
-- Las fotos enviadas al buzón quedan **selladas**: el servidor responde 403 a cualquiera salvo a quien modera, hasta que se revelan en juego.
-- Los **roscos sellados** llegan al panel con las preguntas enmascaradas. Cada pregunta solo se ve cuando le toca a esa letra.
-- La **TV recibe una proyección pública** del estado, sin respuestas, autores ni palabras de mímica. Cada juego define su propia vista pública en `publicView()`.
-- **Moderación opcional:** quien presenta invita a otra persona (*Aportaciones → Privacidad y moderación*), que elige su propio PIN. Quien presenta no lo conoce y no puede entrar en `/mod`. Hay dos modos:
-  - **Automático** (por defecto): se juega todo salvo lo que el filtro de palabras marca como delicado. Lo marcado solo entra si quien modera lo aprueba.
-  - **Con moderador:** *ninguna* aportación sale en juego hasta que quien modera la aprueba. El panel muestra cuántas quedan pendientes, sin enseñar su contenido.
-- Quien envía algo puede **borrarlo desde su móvil** mientras no se haya usado (usa un token guardado solo en su navegador).
-- Los PIN se guardan con *scrypt* y sal. Las sesiones usan cookies httpOnly firmadas con HMAC. Cambiar el PIN cierra todas las sesiones. Hay límite de intentos.
-
-> Ojo: quien tenga acceso al servidor o a la carpeta `data/` puede leer los ficheros. La privacidad protege frente a quien presenta usando la app, no frente al administrador de la máquina. Si quien presenta es también quien hospeda, tiene que comprometerse a no abrir `data/`.
+**Final:** *Clasificación* y *Podio final* con confeti. Si hay empate, en *Marcador* está el botón de **desempate**.
 
 ---
 
-## 4. Instalar como app (PWA)
+## 3. Qué se quitó respecto a la versión con servidor (y por qué)
 
-La app tiene manifiesto, iconos y *service worker* (con pantalla sin conexión; la API nunca se cachea). Los navegadores **solo permiten instalarla con HTTPS** (o en `localhost`):
+La primera versión tenía un servidor con buzón anónimo de aportaciones, votación desde los móviles de los invitados, moderación y una pantalla de TV separada. Todo eso **exige un ordenador o servidor encendido**. Al elegir «solo móvil, sin pagar nada», se quitaron:
 
-- **iPhone (Safari):** Compartir → *Añadir a pantalla de inicio*.
-- **Android (Chrome):** menú ⋮ → *Instalar aplicación*.
-- **Escritorio (Chrome o Edge):** el icono de instalar de la barra de direcciones.
+- **Buzón anónimo y moderación:** sin servidor no hay dónde recoger aportaciones de otros sin que las vea quien tiene el móvil. Alternativa: que te manden las anécdotas por privado y las metas en *Contenido*.
+- **Votar desde los móviles:** sustituido por votación a mano alzada.
+- **Pantalla de TV independiente:** sustituida por duplicar pantalla. Las respuestas solo aparecen en el escenario cuando las revelas, pero ten en cuenta el aviso de duplicado de arriba.
 
-En la red local por `http://192.168.x.x` todo funciona en el navegador; lo único que no aparece es la opción de instalar.
+Si algún día queréis esas funciones sin pagar, la opción es Vercel + Supabase (ambos con plan gratuito): habría que volver a poner una API y una base de datos con reglas que impidan leer las aportaciones.
 
 ---
 
-## 5. Publicarlo en internet con HTTPS
+## 4. Publicarlo gratis (GitHub Pages)
 
-Es útil si quieres que la gente mande aportaciones días antes desde casa. La app es **un único proceso Node con disco persistente**: el tiempo real va por *Server-Sent Events* y los datos se guardan en ficheros. Por eso necesita un servidor que esté siempre encendido, como un VPS, Railway, Fly.io o Render con disco. **No sirve una plataforma *serverless* como Vercel.**
+La app es una web estática (`npm run build` genera la carpeta `out/`). Cualquier hosting estático gratuito sirve; el repositorio ya trae la configuración para **GitHub Pages**:
 
-Con Docker y Caddy, que obtiene el certificado HTTPS automáticamente:
+1. Crea una cuenta en GitHub y un repositorio **público** (Pages gratis requiere repo público), por ejemplo `nochevieja-games`.
+2. Sube este proyecto a la rama `main`.
+3. En el repositorio: **Settings → Pages → Source: GitHub Actions**.
+4. El workflow `.github/workflows/pages.yml` compila y publica en cada `push`. La web queda en
+   `https://TU-USUARIO.github.io/nochevieja-games/`.
+5. Abre esa dirección en el móvil e instálala.
+
+Tus datos **no** se suben a ningún sitio: el repositorio solo contiene la app vacía. Los concursos quedan en tu móvil.
+
+Si publicas en la raíz de un dominio (Netlify, Cloudflare Pages, `usuario.github.io`), compila sin `NEXT_PUBLIC_BASE_PATH`. Si lo publicas en una subcarpeta, define `NEXT_PUBLIC_BASE_PATH=/subcarpeta` al compilar.
+
+---
+
+## 5. Desarrollo
+
+Requiere Node.js 20 o posterior.
 
 ```bash
-cd deploy
-# edita Caddyfile (tu dominio) y docker-compose.yml (APP_SECRET)
-docker compose up -d --build
+npm install
+npm run dev          # desarrollo en http://localhost:3000
+npm run build        # web estática en out/ + service worker (sw.js)
+npm run preview      # sirve out/ en http://localhost:4173
+npm run typecheck    # TypeScript
+npm test             # pruebas de lógica, guardado e importación de copias (vitest)
+npm run e2e          # partida completa en un iPhone simulado (requiere playwright)
 ```
 
-Variables de entorno:
+Para probar en tu móvil durante el desarrollo, abre `http://IP-del-ordenador:3000` en la misma wifi. La instalación como app y el modo sin conexión solo funcionan con HTTPS o en `localhost`.
 
-| Variable | Para qué |
-|---|---|
-| `DATA_DIR` | Carpeta de datos (por defecto `./data`; en Docker es `/data`, un volumen persistente). |
-| `APP_SECRET` | Secreto para firmar sesiones. Si no se define, se genera uno en `DATA_DIR/secret.key`. |
-| `COOKIE_SECURE=1` | Cookies solo por HTTPS (actívalo en producción). |
-| `PORT` | Puerto (3000 por defecto). |
-
-Después, en *Ajustes → URL pública*, pon `https://tu-dominio` para que los QR apunten allí.
-
-Si usas otro proxy, como nginx, desactiva el *buffering* para `/api/events/*/stream` (SSE) y sube el tamaño máximo de petición si vas a subir vídeos (el límite es 1 GB).
-
----
-
-## 6. ¿Y Supabase?
-
-La petición original sugería Supabase. Se ha optado por un **backend local sin servicios externos** porque:
-
-- en Nochevieja la app tiene que funcionar **aunque falle internet**, con todo en la wifi de casa;
-- no hace falta crear cuentas, claves ni configurar nada;
-- la privacidad se controla en un único servidor propio.
-
-La arquitectura está preparada para cambiarlo si algún día se quiere:
-
-- `src/server/store.ts` es la única capa de persistencia (`getEvent`, `saveEvent`, aportaciones).
-- `src/server/media.ts` concentra el almacenamiento de archivos.
-- `src/server/bus.ts` es el canal de tiempo real.
-
-Para usar Supabase habría que:
-
-1. Crear un proyecto y una tabla `events (id text primary key, doc jsonb)` más otra tabla `contributions` con **RLS que niegue toda lectura** a los clientes. Solo el servidor accedería, con la `service_role key`, para mantener la privacidad.
-2. Reimplementar `store.ts` con `@supabase/supabase-js`, y `media.ts` con Supabase Storage usando un *bucket* privado y URLs firmadas.
-3. Sustituir `bus.ts` por Supabase Realtime (canales *broadcast*) si se despliega en varias instancias.
-4. Definir `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` como variables de entorno del servidor, nunca en el cliente.
-
----
-
-## 7. Arquitectura
+### Arquitectura
 
 ```
 src/
-  app/                 páginas (Next.js App Router) y API (route handlers)
-    tv/ host/ c/ p/ mod/   pantallas: TV, presentador, buzón, mando móvil, moderación
-    api/events/[id]/…      equipos, programa, contenido, live, stream (SSE), media, moderación…
-  games/<juego>/       cada juego es un módulo:
-    logic.ts             estado + reducer en el servidor + publicView (lo que puede ver la TV)
-    Tv.tsx / Host.tsx    vista de la tele y controles del presentador
-  games/registry.ts    registro de juegos (para añadir uno nuevo: carpeta + entrada en los 3 registros)
-  server/              store (JSON atómico), auth (PIN/cookies), live (reducer global:
-                       pantallas, puntos, cartas, efectos, temporizador), contributions, media
-  host/                pestañas del panel (equipos, programa, contenido, aportaciones, marcador, ajustes)
-  lib/                 tipos, normalización de texto, sonidos (WebAudio), seeds (pruebas, preguntas…)
+  app/                 portada (/) y concurso (/evento/?id=…), manifiesto PWA
+  engine/              todo lo que antes hacía el servidor, en el navegador:
+    db.ts                IndexedDB (eventos y archivos de fotos/vídeos)
+    session.ts           carga, acciones, guardado automático
+    live.ts              reducer global: pantallas, puntos, cartas, efectos, temporizador
+    content.ts           validación y edición de equipos, programa y contenido
+    backup.ts            copias de seguridad (exportar e importar con fotos)
+    media.ts             fotos y vídeos guardados → URLs blob:
+  games/<juego>/       logic.ts (estado + reducer + publicView: lo que puede ver el escenario)
+                       Tv.tsx (escenario) y Host.tsx (mandos)
+  stage/               escenario a 1920×1080 escalado a cualquier pantalla
+  host/                pestañas de preparación y modo concurso (ShowMode, LivePanel)
+scripts/build-sw.mjs   genera el service worker que precachea toda la web
 ```
 
-- **Flujo en directo:** el panel envía acciones (`POST /api/events/<id>/live`). El servidor aplica el reducer, guarda y emite. Cada cliente recibe por SSE su vista: la TV la vista pública y el panel la vista completa. Los relojes se sincronizan con la hora del servidor.
-- **Pruebas:** `tests/` cubre la validación del rosco, el flujo completo del rosco con rebote, cartas, privacidad de aportaciones, roscos sellados, votos y más. `scripts/e2e.mjs` juega una partida entera con 4 navegadores (presentador, TV, móvil y moderación), comprueba que la TV no filtra respuestas y guarda capturas en `test-results/`.
+El escenario solo pinta `publicView()` de cada juego, que no incluye respuestas, autores ni palabras secretas hasta que se revelan. Las pruebas (`tests/`) y la E2E (`scripts/e2e.mjs`) comprueban que el escenario no muestra la respuesta del rosco ni el autor de la frase antes de tiempo.

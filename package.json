@@ -1,11 +1,11 @@
 {
   "name": "nochevieja-games",
   "version": "1.0.0",
-  "description": "NOCHEVIEJA GAMES – el concurso de nuestro grupo",
+  "description": "NOCHEVIEJA GAMES – concurso de Nochevieja que funciona entero en el móvil",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
-    "build": "next build",
-    "start": "next start -H 0.0.0.0",
+    "build": "next build && node scripts/build-sw.mjs",
+    "preview": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
@@ -18,8 +18,7 @@
     "next": "^16.5.3",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "server-only": "^0.0.1"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -28,6 +27,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "fake-indexeddb": "^6.2.9",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",

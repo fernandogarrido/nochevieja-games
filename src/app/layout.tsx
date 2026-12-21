@@ -2,13 +2,15 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/Toaster';
 import { RegisterSW } from '@/components/RegisterSW';
+import { asset } from '@/lib/base';
 
 export const metadata: Metadata = {
   title: 'NOCHEVIEJA GAMES',
-  description: 'El gran concurso de Nochevieja de nuestro grupo',
+  description: 'Concurso de Nochevieja por equipos para jugar desde el móvil y verlo en la tele',
   applicationName: 'NOCHEVIEJA GAMES',
   appleWebApp: { capable: true, title: 'Nochevieja Games', statusBarStyle: 'black-translucent' },
-  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  icons: { icon: asset('/icon-192.png'), apple: asset('/apple-touch-icon.png') },
+  manifest: asset('/manifest.webmanifest'),
 };
 
 export const viewport: Viewport = {

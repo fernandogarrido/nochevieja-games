@@ -2,7 +2,7 @@
 import { useHost, type GameHostProps } from '@/host/context';
 import { QUIZ_CATEGORIES } from '@/lib/seeds';
 import { TeamAvatar } from '@/components/ui';
-import { Answer, PoolButton, Section, TeamPickers } from '../host-common';
+import { Answer, Section, TeamPickers } from '../host-common';
 import type { DesafioState } from './logic';
 
 const L = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -27,7 +27,6 @@ export default function DesafioHost({ state: s, live }: GameHostProps<DesafioSta
           <button className="btn btn-sm" onClick={() => gameAct({ type: 'next', qtype: 'opciones' })}>🔠 4 opciones</button>
           <button className="btn btn-sm" onClick={() => gameAct({ type: 'next', qtype: 'estimacion' })}>📏 Estimación</button>
           <button className="btn btn-sm" onClick={() => gameAct({ type: 'next', qtype: 'rapida' })}>⚡ Rápida</button>
-          <PoolButton count={live.contributionPools.desafio} label="Pregunta sobre el grupo" onClick={() => gameAct({ type: 'draw' })} />
         </div>
         {s.tiebreak && <p className="text-xs text-amber-300 mt-2">En desempate sale una pregunta de estimación: gana el equipo más cercano (1 punto de desempate).</p>}
       </Section>

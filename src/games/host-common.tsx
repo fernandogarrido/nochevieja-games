@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { HostLive, Team } from '@/lib/types';
 import { TeamAvatar } from '@/components/ui';
 
@@ -50,19 +50,41 @@ export function TeamPickers({
   );
 }
 
-export function Answer({ label = 'Respuesta (solo tú la ves)', children }: { label?: string; children: ReactNode }) {
+/**
+ * Contenido secreto en la pantalla del móvil: oculto hasta que se mantiene pulsado.
+ * Así no se ve por accidente (ni en la tele si la pantalla del móvil está duplicada).
+ */
+export function Hold({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!show) return;
+    const off = () => setShow(false);
+    window.addEventListener('pointerup', off);
+    window.addEventListener('pointercancel', off);
+    window.addEventListener('blur', off);
+    return () => {
+      window.removeEventListener('pointerup', off);
+      window.removeEventListener('pointercancel', off);
+      window.removeEventListener('blur', off);
+    };
+  }, [show]);
   return (
-    <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/40 px-3 py-2">
+    <button
+      type="button"
+      className={`hold w-full text-left rounded-xl px-3 py-2 border transition-colors ${show ? 'bg-emerald-500/20 border-emerald-400/60' : 'bg-white/5 border-white/15'} ${className}`}
+      onPointerDown={(e) => { e.preventDefault(); setShow(true); }}
+      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && setShow(true)}
+      onKeyUp={() => setShow(false)}
+      onContextMenu={(e) => e.preventDefault()}
+      aria-label={`${label}: mantén pulsado para ver`}
+    >
       <div className="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">🔒 {label}</div>
-      <div className="text-lg font-bold">{children}</div>
-    </div>
-  );
-}
-
-export function PoolButton({ count, onClick, label }: { count: number | undefined; onClick: () => void; label: string }) {
-  return (
-    <button className="btn btn-sm bg-fuchsia-600/60! hover:bg-fuchsia-500!" disabled={!count} onClick={onClick} title="Saca una aportación anónima al azar">
-      🤫 {label} ({count ?? 0})
+      {show ? <div className="text-lg font-bold">{children}</div> : <div className="text-sm text-white/50">👆 Mantén pulsado para ver</div>}
     </button>
   );
 }
+
+export function Answer({ label = 'Respuesta', children }: { label?: string; children: ReactNode }) {
+  return <Hold label={label}>{children}</Hold>;
+}
+

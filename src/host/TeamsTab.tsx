@@ -2,14 +2,14 @@
 import { useEffect, useState } from 'react';
 import type { Team } from '@/lib/types';
 import { TEAM_AVATARS, TEAM_COLORS } from '@/lib/games-meta';
-import { shrinkImage, uploadFile } from '@/lib/api';
+import { shrinkImage } from '@/lib/files';
 import { shuffle, uid } from '@/lib/text';
 import { toast } from '@/components/Toaster';
 import { TeamAvatar } from '@/components/ui';
 import { useHost } from './context';
 
 export function TeamsTab() {
-  const { ev, patch, eventId } = useHost();
+  const { ev, patch, addMedia } = useHost();
   const [teams, setTeams] = useState<Team[]>(ev.teams);
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
@@ -31,8 +31,8 @@ export function TeamsTab() {
   const uploadAvatar = async (i: number, f: File) => {
     try {
       const blob = await shrinkImage(f, 400);
-      const res = await uploadFile(`/api/events/${eventId}/media`, blob, undefined, f.name);
-      update(i, { avatar: res.url });
+      const res = await addMedia(blob, f.name);
+      if (res) update(i, { avatar: res.ref });
     } catch (e) {
       toast((e as Error).message, 'error');
     }

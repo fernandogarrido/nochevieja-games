@@ -8,25 +8,44 @@ import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { Modal, TeamAvatar, TimerDisplay } from '@/components/ui';
 import { useHost } from './context';
 
-export function LivePanel() {
+const PANELS = [
+  ['game', '🎮 Juego'],
+  ['program', '🗂️ Escaleta'],
+  ['scores', '🏆 Puntos y cartas'],
+] as const;
+export type PanelKey = (typeof PANELS)[number][0];
+
+/** Mandos del presentador, en pestañas para que quepan en el móvil. */
+export function LivePanel({ panel, setPanel }: { panel: PanelKey; setPanel: (p: PanelKey) => void }) {
   const { live } = useHost();
-  if (!live) return <div className="text-white/60 p-8 text-center animate-pulse">Conectando con el plató…</div>;
+  if (!live) return null;
   return (
-    <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)_300px] items-start">
-      <div className="grid gap-3 order-2 lg:order-1">
-        <ScreenControls live={live} />
-        <ProgramList live={live} />
-      </div>
-      <div className="order-1 lg:order-2 min-w-0">
-        <GameArea live={live} />
-      </div>
-      <div className="grid gap-3 order-3">
-        <TimerControls live={live} />
-        <QuickScores live={live} />
-        <EffectsPanel live={live} />
-        <CardsPanel live={live} />
-        <AnnouncePanel />
-      </div>
+    <div className="@container grid gap-3">
+      <nav className="flex gap-1 overflow-x-auto sticky top-0 z-10 bg-[#0b0820]/95 backdrop-blur py-1 -mt-1">
+        {PANELS.map(([k, label]) => (
+          <button key={k} className={`tab whitespace-nowrap ${panel === k ? 'tab-active' : ''}`} onClick={() => setPanel(k)}>{label}</button>
+        ))}
+      </nav>
+      {panel === 'game' && <GameArea live={live} onPickGame={() => setPanel('program')} />}
+      {panel === 'program' && (
+        <div className="grid gap-3 @2xl:grid-cols-2 items-start">
+          <ProgramList live={live} onPlay={() => setPanel('game')} />
+          <div className="grid gap-3">
+            <ScreenControls live={live} />
+            <TimerControls live={live} />
+            <AnnouncePanel />
+          </div>
+        </div>
+      )}
+      {panel === 'scores' && (
+        <div className="grid gap-3 @2xl:grid-cols-2 items-start">
+          <QuickScores live={live} />
+          <div className="grid gap-3">
+            <EffectsPanel live={live} />
+            <CardsPanel live={live} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -41,7 +60,7 @@ function ScreenControls({ live }: { live: HostLive }) {
   ] as const;
   return (
     <div className="card">
-      <h3 className="label">Pantalla de la TV</h3>
+      <h3 className="label">¿Qué se ve en el escenario?</h3>
       <div className="grid grid-cols-2 gap-2">
         {screens.map(([s, label]) => (
           <button key={s} className={`btn btn-sm ${live.screen === s ? 'bg-white! text-black!' : ''}`} onClick={() => act({ type: 'goto', screen: s })}>
@@ -54,12 +73,11 @@ function ScreenControls({ live }: { live: HostLive }) {
           </button>
         )}
       </div>
-      <p className="text-xs text-white/50 mt-2">TV ahora: <b>{live.screen}</b></p>
     </div>
   );
 }
 
-function ProgramList({ live }: { live: HostLive }) {
+function ProgramList({ live, onPlay }: { live: HostLive; onPlay: () => void }) {
   const { act } = useHost();
   const items = live.program.map((p, i) => ({ ...p, i })).filter((p) => p.enabled);
   return (
@@ -76,8 +94,8 @@ function ProgramList({ live }: { live: HostLive }) {
                 {p.done && <span title="Jugada">✅</span>}
               </div>
               <div className="flex gap-1 mt-1">
-                <button className="btn btn-sm flex-1" onClick={() => act({ type: 'intro', index: p.i })}>🎞️ Presentar</button>
-                <button className="btn btn-sm btn-primary flex-1" onClick={() => act({ type: 'start-game', index: p.i })}>▶ Jugar</button>
+                <button className="btn btn-sm flex-1" onClick={() => { act({ type: 'intro', index: p.i }); onPlay(); }}>🎞️ Presentar</button>
+                <button className="btn btn-sm btn-primary flex-1" onClick={() => { act({ type: 'start-game', index: p.i }); onPlay(); }}>▶ Jugar</button>
               </div>
             </div>
           );
@@ -87,7 +105,7 @@ function ProgramList({ live }: { live: HostLive }) {
   );
 }
 
-function GameArea({ live }: { live: HostLive }) {
+function GameArea({ live, onPickGame }: { live: HostLive; onPickGame: () => void }) {
   const { act } = useHost();
   const item = live.programIndex !== null ? live.program[live.programIndex] : null;
   if (!item) {
@@ -96,8 +114,9 @@ function GameArea({ live }: { live: HostLive }) {
         <div className="text-6xl mb-3">🎬</div>
         <h2 className="h-section">¡Todo listo!</h2>
         <p className="text-white/60 max-w-md mx-auto mt-2">
-          Abre la pantalla de TV (botón arriba a la derecha), arrástrala a la tele y pulsa F11. Luego elige una prueba de la escaleta: «Presentar» muestra la cabecera del juego y «Jugar» lo arranca.
+          Elige una prueba de la escaleta: «Presentar» muestra la cabecera del juego y «Jugar» lo arranca.
         </p>
+        <button className="btn btn-primary mt-4" onClick={onPickGame}>🗂️ Ver la escaleta</button>
       </div>
     );
   }
@@ -121,10 +140,10 @@ function GameArea({ live }: { live: HostLive }) {
               ↺ Reiniciar
             </button>
           )}
-          <button className="btn btn-sm bg-black/40" onClick={() => act({ type: 'end-game' })}>🏁 Terminar prueba y ver marcador</button>
+          <button className="btn btn-sm bg-black/40" onClick={() => act({ type: 'end-game' })}>🏁 Terminar y ver marcador</button>
         </div>
       </div>
-      {Host && live.gameState ? <Host state={live.gameState} live={live} /> : <div className="card text-center text-white/60 py-10">La TV muestra la presentación. Pulsa «Empezar juego» cuando estéis listos.</div>}
+      {Host && live.gameState ? <Host state={live.gameState} live={live} /> : <div className="card text-center text-white/60 py-10">El escenario muestra la presentación. Pulsa «Empezar juego» cuando estéis listos.</div>}
     </div>
   );
 }
@@ -310,7 +329,7 @@ function UseCard({ use, onClose, live }: { use: { teamId: string; cardId: string
         )}
         {needsAmount && <input className="input" type="number" min={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Puntos" />}
         {(use.type === 'sabotaje' || use.type === 'comodin' || use.type === 'revancha' || use.type === 'rebote') && (
-          <input className="input" placeholder={use.type === 'sabotaje' ? 'Sabotaje (vacío = uno al azar)' : 'Nota para la TV (opcional)'} value={note} onChange={(e) => setNote(e.target.value)} />
+          <input className="input" placeholder={use.type === 'sabotaje' ? 'Sabotaje (vacío = uno al azar)' : 'Nota para la pantalla (opcional)'} value={note} onChange={(e) => setNote(e.target.value)} />
         )}
         <button
           className="btn btn-primary"
@@ -338,7 +357,7 @@ function AnnouncePanel() {
   ];
   return (
     <div className="card">
-      <h3 className="label">Rótulo en la TV</h3>
+      <h3 className="label">Rótulo en pantalla</h3>
       <div className="grid gap-2">
         <input className="input" placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className="input" placeholder="Subtítulo (opcional)" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />

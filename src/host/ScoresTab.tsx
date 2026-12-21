@@ -6,7 +6,7 @@ import { useHost } from './context';
 
 const KIND: Record<string, string> = { game: '🎮', bonus: '⭐', penalty: '⛔', card: '🎴', tiebreak: '⚔️' };
 
-export function ScoresTab() {
+export function ScoresTab({ onShow }: { onShow: () => void }) {
   const { live, act } = useHost();
   const [teamId, setTeamId] = useState('');
   const [points, setPoints] = useState(5);
@@ -22,8 +22,8 @@ export function ScoresTab() {
       <div className="flex items-center gap-2 flex-wrap">
         <h2 className="h-section">Clasificación general</h2>
         <div className="ml-auto flex gap-2 flex-wrap">
-          <button className="btn btn-sm" onClick={() => act({ type: 'goto', screen: 'scoreboard' })}>📊 Mostrar en TV</button>
-          <button className="btn btn-sm btn-primary" onClick={() => act({ type: 'goto', screen: 'podium' })}>🏆 Gran final: podio</button>
+          <button className="btn btn-sm" onClick={() => { act({ type: 'goto', screen: 'scoreboard' }); onShow(); }}>📊 Mostrar en pantalla</button>
+          <button className="btn btn-sm btn-primary" onClick={() => { act({ type: 'goto', screen: 'podium' }); onShow(); }}>🏆 Gran final: podio</button>
         </div>
       </div>
       <div className="grid sm:grid-cols-3 gap-3">
@@ -51,6 +51,7 @@ export function ScoresTab() {
             if (r) {
               await act({ type: 'game', action: { type: 'config', tiebreak: true } });
               await act({ type: 'game', action: { type: 'next' } });
+              onShow();
             }
           }}>Ir al desempate</button>
         </div>

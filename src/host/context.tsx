@@ -1,17 +1,20 @@
 'use client';
 import { createContext, useContext } from 'react';
-import type { HostEventView, HostLive } from '@/lib/types';
+import type { ContentKind, HostEventView, HostLive } from '@/lib/types';
+import type { EventPatch } from '@/engine/content';
 
 export interface HostCtx {
   eventId: string;
   ev: HostEventView;
-  setEv: (e: HostEventView) => void;
-  reload: () => Promise<void>;
   live: HostLive | null;
   act: (a: Record<string, unknown> & { type: string }) => Promise<HostLive | null>;
   gameAct: (a: Record<string, unknown> & { type: string }) => Promise<HostLive | null>;
   now: () => number;
-  patch: (body: Record<string, unknown>) => Promise<void>;
+  patch: (body: EventPatch) => Promise<void>;
+  saveContent: (kind: ContentKind, items: unknown[]) => { ok: boolean; count: number };
+  addMedia: (blob: Blob, name: string) => Promise<{ id: string; ref: string } | null>;
+  removeMedia: (id: string) => void;
+  deleteEvent: () => Promise<void>;
 }
 
 export const HostContext = createContext<HostCtx | null>(null);

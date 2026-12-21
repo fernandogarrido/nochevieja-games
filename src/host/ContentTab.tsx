@@ -1,7 +1,10 @@
 'use client';
 import { useRef, useState } from 'react';
 import type { Accusation, GymTest, Phrase, Photo, QuizQuestion, Video, Word } from '@/lib/types';
-import { api, shrinkImage, uploadFile } from '@/lib/api';
+import { shrinkImage } from '@/lib/files';
+import { mediaRef } from '@/lib/media-ref';
+import { MediaImg } from '@/components/MediaImg';
+import { useMediaSrc } from '@/engine/media';
 import { uid } from '@/lib/text';
 import { QUIZ_CATEGORIES, WORD_CATEGORIES } from '@/lib/seeds';
 import { toast } from '@/components/Toaster';
@@ -46,7 +49,7 @@ function PhrasesEditor() {
   return (
     <ListEditor<Phrase>
       kind="phrases" title="¿Quién dijo eso? · Frases" items={ev.content.phrases}
-      hint="Las frases añadidas aquí las puedes ver. Las que lleguen por aportaciones anónimas permanecen secretas hasta que salen en el juego."
+      hint="Frases míticas del grupo. Al jugar, el autor queda oculto en tu pantalla hasta que mantienes pulsado."
       blank={() => ({ text: '', author: players[0] ?? '', context: '' })}
       validate={(p) => (!p.text.trim() ? 'Escribe la frase' : !p.author.trim() ? 'Indica quién la dijo' : null)}
       fields={[
@@ -187,9 +190,10 @@ function readDuration(file: File): Promise<number> {
 }
 
 function VideosEditor() {
-  const { ev, eventId } = useHost();
+  const { ev, addMedia, removeMedia } = useHost();
   const save = useSaveContent();
   const [progress, setProgress] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Video | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState({ title: '', url: '', seconds: 30 });
   const fileRef = useRef<HTMLInputElement>(null);
@@ -200,8 +204,9 @@ function VideosEditor() {
     for (const f of Array.from(files)) {
       try {
         const seconds = await readDuration(f);
-        setProgress(`Subiendo ${f.name}… 0%`);
-        const res = await uploadFile(`/api/events/${eventId}/media`, f, (p) => setProgress(`Subiendo ${f.name}… ${Math.round(p * 100)}%`));
+        setProgress(`Guardando ${f.name} en el móvil…`);
+        const res = await addMedia(f, f.name);
+        if (!res) continue;
         added.push({ id: uid(), title: f.name.replace(/\.[^.]+$/, ''), mediaId: res.id, seconds: Math.max(5, seconds), tags: '', enabled: true });
       } catch (e) {
         toast(`${f.name}: ${(e as Error).message}`, 'error');
@@ -214,7 +219,7 @@ function VideosEditor() {
   const remove = async (v: Video) => {
     if (!confirm(`¿Eliminar «${v.title}»?`)) return;
     if (await save('videos', videos.filter((x) => x.id !== v.id))) {
-      if (v.mediaId) await api(`/api/events/${eventId}/media?mid=${v.mediaId}`, { method: 'DELETE' }).catch(() => {});
+      if (v.mediaId) removeMedia(v.mediaId);
     }
   };
 
@@ -223,13 +228,13 @@ function VideosEditor() {
       <div className="flex flex-wrap gap-2 items-center">
         <h2 className="h-section">NO TE RÍAS · Biblioteca de vídeos <span className="text-white/40 text-lg">({videos.length})</span></h2>
         <div className="ml-auto flex gap-2">
-          <button className="btn btn-sm btn-primary" onClick={() => fileRef.current?.click()}>⬆ Subir vídeos propios</button>
+          <button className="btn btn-sm btn-primary" onClick={() => fileRef.current?.click()}>⬆ Añadir vídeos del móvil</button>
           <button className="btn btn-sm" onClick={() => setLinkOpen(true)}>🔗 Añadir enlace</button>
           <input ref={fileRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/*" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
         </div>
       </div>
       <p className="text-sm text-white/60">
-        Sube clips propios (MP4/WEBM/MOV, hasta 1 GB) o añade enlaces compatibles: YouTube o Vimeo (se reproducen incrustados, no se descargan) o un MP4 directo. La app no descarga vídeos de terceros.
+        Añade clips de tu carrete (se guardan en este móvil, hasta 1 GB cada uno) o enlaces de YouTube o Vimeo (se reproducen incrustados y necesitan internet; no se descargan). La app no descarga vídeos de terceros.
       </p>
       {progress && <div className="chip bg-sky-600 py-1!">{progress}</div>}
       {videos.length === 0 ? (
@@ -246,13 +251,16 @@ function VideosEditor() {
                 <label className="flex items-center gap-1">⏱<input className="input py-0.5! w-20" type="number" defaultValue={v.seconds} onBlur={(e) => Number(e.target.value) !== v.seconds && save('videos', videos.map((x) => (x.id === v.id ? { ...x, seconds: Number(e.target.value) } : x)))} />s</label>
                 <input className="input py-0.5!" placeholder="etiquetas" defaultValue={v.tags} onBlur={(e) => e.target.value !== v.tags && save('videos', videos.map((x) => (x.id === v.id ? { ...x, tags: e.target.value } : x)))} />
                 <label className="flex items-center gap-1 whitespace-nowrap"><input type="checkbox" checked={v.enabled} onChange={(e) => save('videos', videos.map((x) => (x.id === v.id ? { ...x, enabled: e.target.checked } : x)))} /> activo</label>
-                <a className="btn btn-sm" href={v.mediaId ? `/api/media/${eventId}/${v.mediaId}` : v.url} target="_blank" rel="noreferrer" title="Ver">▶</a>
+                <button className="btn btn-sm" onClick={() => setPreview(v)} aria-label="Ver vídeo">▶</button>
                 <button className="btn btn-sm" onClick={() => remove(v)}>🗑</button>
               </div>
             </div>
           ))}
         </div>
       )}
+      <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? 'Vídeo'}>
+        {preview && <VideoPreview video={preview} />}
+      </Modal>
       <Modal open={linkOpen} onClose={() => setLinkOpen(false)} title="Añadir enlace de vídeo">
         <form className="grid gap-3" onSubmit={async (e) => {
           e.preventDefault();
@@ -272,8 +280,20 @@ function VideosEditor() {
   );
 }
 
+function VideoPreview({ video }: { video: Video }) {
+  const src = useMediaSrc(video.mediaId ? mediaRef(video.mediaId) : null);
+  if (!video.mediaId) {
+    return (
+      <p className="text-sm text-white/70">
+        Es un enlace: <a className="underline break-all" href={video.url} target="_blank" rel="noreferrer">{video.url}</a>
+      </p>
+    );
+  }
+  return src ? <video src={src} controls playsInline className="w-full max-h-[60vh] rounded-xl bg-black" /> : <p className="text-white/60">Cargando…</p>;
+}
+
 function PhotosEditor() {
-  const { ev, eventId } = useHost();
+  const { ev, addMedia, removeMedia } = useHost();
   const save = useSaveContent();
   const players = usePlayers();
   const [progress, setProgress] = useState<string | null>(null);
@@ -287,9 +307,10 @@ function PhotosEditor() {
     for (const f of Array.from(files)) {
       i++;
       try {
-        setProgress(`Subiendo ${i}/${files.length}…`);
+        setProgress(`Guardando ${i}/${files.length}…`);
         const blob = await shrinkImage(f);
-        const res = await uploadFile(`/api/events/${eventId}/media`, blob, undefined, f.name);
+        const res = await addMedia(blob, f.name);
+        if (!res) continue;
         added.push({ id: uid(), mediaId: res.id, kind: 'antigua', who: '', year: '', age: '', anecdote: '', hint: '' });
       } catch (e) {
         toast(`${f.name}: ${(e as Error).message}`, 'error');
@@ -303,16 +324,16 @@ function PhotosEditor() {
     <div className="grid gap-3">
       <div className="flex flex-wrap gap-2 items-center">
         <h2 className="h-section">¿Quién es ese? · Fotos <span className="text-white/40 text-lg">({photos.length})</span></h2>
-        <button className="btn btn-sm btn-primary ml-auto" onClick={() => fileRef.current?.click()}>⬆ Subir fotos</button>
+        <button className="btn btn-sm btn-primary ml-auto" onClick={() => fileRef.current?.click()}>⬆ Añadir fotos</button>
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
       </div>
-      <p className="text-sm text-white/60">Las fotos que subas tú son visibles para ti. Las que envían los amigos por el enlace anónimo permanecen selladas hasta que salen en el juego.</p>
+      <p className="text-sm text-white/60">Elige fotos de tu carrete: se reducen y se guardan solo en este móvil. Pídeselas a tus amigos por WhatsApp y guárdalas antes.</p>
       {progress && <div className="chip bg-sky-600 py-1!">{progress}</div>}
       {photos.length === 0 ? <Empty>Sin fotos todavía.</Empty> : (
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
           {photos.map((p) => (
             <button key={p.id} className="relative rounded-xl overflow-hidden aspect-square bg-black group" onClick={() => setEdit(structuredClone(p))}>
-              <img src={`/api/media/${eventId}/${p.mediaId}`} alt={p.who} className="w-full h-full object-cover" />
+              <MediaImg src={mediaRef(p.mediaId)} alt={p.who} className="w-full h-full object-cover" />
               <span className="absolute bottom-0 inset-x-0 bg-black/70 text-xs p-1 truncate">{p.who || '⚠️ sin respuesta'}</span>
             </button>
           ))}
@@ -324,7 +345,7 @@ function PhotosEditor() {
             e.preventDefault();
             if (await save('photos', photos.map((p) => (p.id === edit.id ? edit : p)))) setEdit(null);
           }}>
-            <img src={`/api/media/${eventId}/${edit.mediaId}`} alt="" className="max-h-56 mx-auto rounded-xl" />
+            <MediaImg src={mediaRef(edit.mediaId)} alt="" className="max-h-56 mx-auto rounded-xl" />
             <label><span className="label">¿Quién sale?</span>
               <input className="input" list="players-photos" value={edit.who} onChange={(e) => setEdit({ ...edit, who: e.target.value })} />
               <datalist id="players-photos">{players.map((p) => <option key={p} value={p} />)}</datalist>
@@ -344,7 +365,7 @@ function PhotosEditor() {
               <button type="button" className="btn btn-bad" onClick={async () => {
                 if (!confirm('¿Eliminar la foto?')) return;
                 if (await save('photos', photos.filter((p) => p.id !== edit.id))) {
-                  await api(`/api/events/${eventId}/media?mid=${edit.mediaId}`, { method: 'DELETE' }).catch(() => {});
+                  removeMedia(edit.mediaId);
                   setEdit(null);
                 }
               }}>🗑 Eliminar</button>

@@ -4,16 +4,18 @@ import QRCode from 'qrcode';
 import type { Team, TimerState } from '@/lib/types';
 import { formatClock, timerRemaining } from '@/lib/timer';
 import { useTicker } from '@/lib/useLive';
+import { isMediaRef } from '@/lib/media-ref';
+import { MediaImg } from './MediaImg';
 
 export function TeamAvatar({ team, size = 40, className = '' }: { team: Pick<Team, 'avatar' | 'color' | 'name'>; size?: number; className?: string }) {
-  const isImg = team.avatar.startsWith('/') || team.avatar.startsWith('http');
+  const isImg = isMediaRef(team.avatar);
   return (
     <span
       className={`inline-grid place-items-center rounded-full shrink-0 overflow-hidden ${className}`}
       style={{ width: size, height: size, background: team.color, boxShadow: `0 0 ${size / 3}px ${team.color}88`, fontSize: size * 0.55 }}
       title={team.name}
     >
-      {isImg ? <img src={team.avatar} alt={team.name} className="w-full h-full object-cover" /> : team.avatar}
+      {isImg ? <MediaImg src={team.avatar} alt={team.name} className="w-full h-full object-cover" /> : team.avatar}
     </span>
   );
 }
